@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Impostor">
+<title>IMPOSTOR - Gizli Kelime Oyunu</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;background:#101827;color:white;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.app{width:100%;max-width:480px;text-align:center}
+.logo{font-size:36px;font-weight:900;letter-spacing:4px;color:#a3e635}
+.sub{color:#9ca3af;margin:8px 0 30px}
+.card{
+ background:#1e293b;border:1px solid #334155;border-radius:25px;
+ padding:28px 22px;box-shadow:0 15px 50px #0005;
+}
+.status{color:#a3e635;font-size:13px;font-weight:800;letter-spacing:2px}
+h1{font-size:27px;margin:15px 0}
+.word{
+ min-height:125px;background:#0f172a;border:1px solid #334155;
+ border-radius:20px;margin:25px 0;padding:25px 10px;
+ display:flex;flex-direction:column;justify-content:center;gap:12px;
+}
+.word strong{font-size:34px;color:#a3e635}
+.word small{color:#94a3b8}
+button{
+ width:100%;border:0;border-radius:15px;padding:18px;
+ font-size:16px;font-weight:800;cursor:pointer;margin-top:12px;
+ background:#a3e635;color:#17220b;
+}
+button.secondary{background:#334155;color:white}
+button:active{transform:scale(.98)}
+.progress{display:flex;justify-content:center;gap:10px;margin:22px}
+.dot{width:11px;height:11px;border-radius:50%;background:#475569}
+.dot.active{background:#a3e635}
+.hidden{display:none}
+.footer{color:#64748b;font-size:12px;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="logo">IMPOSTOR</div>
+ <div class="sub">Gizli Kelime • Çizim Oyunu</div>
+
+ <div class="card">
+  <div class="status" id="status">GİZLİ KELİME DAĞITIMI</div>
+  <h1 id="title">Oyuncu 1</h1>
+  <div class="progress" id="progress">
+   <span class="dot active"></span>
+   <span class="dot"></span>
+   <span class="dot"></span>
+  </div>
+
+  <div class="word" id="word">
+   <small id="hint">SADECE SEN EKRANA BAK</small>
+   <strong id="wordText">?</strong>
+  </div>
+
+  <button id="mainBtn" onclick="reveal()">KELİMEMİ GÖSTER</button>
+  <button id="newBtn" class="secondary hidden" onclick="newRound()">YENİ TUR BAŞLAT</button>
+ </div>
+ <div class="footer">Kelimenizi gizli tutun. Çizim sonunda impostoru bulun!</div>
+</div>
+
+<script>
+const groups = [
+["Pizza","Lahmacun"],["Hamburger","Sandviç"],["Çilek","Kiraz"],
+["Kedi","Köpek"],["Kola","Meyve suyu"],["Çay","Kahve"],
+["Uçak","Helikopter"],["Araba","Motosiklet"],["Deniz","Göl"],
+["Ay","Güneş"],["Elma","Armut"],["Muz","Portakal"],
+["Dondurma","Milkshake"],["Pasta","Kek"],["Patates","Havuç"],
+["Tavuk","Hindi"],["Balık","Yunus"],["Aslan","Kaplan"],
+["Fil","Gergedan"],["Tavşan","Sincap"],["Gözlük","Lens"],
+["Kalem","Fırça"],["Defter","Kitap"],["Masa","Sehpa"],
+["Sandalye","Tabure"],["Yatak","Kanepe"],["Telefon","Tablet"],
+["Bilgisayar","Laptop"],["Saat","Kronometre"],["Televizyon","Monitör"],
+["Şemsiye","Yağmurluk"],["Şapka","Bere"],["Ayakkabı","Terlik"],
+["Mont","Ceket"],["Gömlek","Tişört"],["Futbol","Basketbol"],
+["Tenis","Badminton"],["Voleybol","Hentbol"],["Bisiklet","Scooter"],
+["Kayak","Buz pateni"],["Havuz","Deniz"],["Plaj","Sahil"],
+["Orman","Park"],["Dağ","Tepe"],["Yağmur","Kar"],
+["Şimşek","Yıldırım"],["Bulut","Sis"],["Ateş","Duman"],
+["Mum","Lamba"],["Kapı","Pencere"],["Anahtar","Kilit"],
+["Ayna","Cam"],["Sabun","Şampuan"],["Havlu","Bornoz"],
+["Diş fırçası","Tarak"],["Parfüm","Deodorant"],["Çanta","Valiz"],
+["Cüzdan","Kartlık"],["Yüzük","Bileklik"],["Kolye","Küpe"],
+["Gitar","Ukulele"],["Piyano","Org"],["Davul","Bateri"],
+["Şarkı","Türkü"],["Film","Dizi"],["Sinema","Tiyatro"],
+["Oyuncak","Bebek"],["Robot","Android"],["Uzay","Galaksi"],
+["Gezegen","Yıldız"],["Doktor","Hemşire"],["Polis","Bekçi"],
+["Öğretmen","Profesör"],["Aşçı","Garson"],["Pilot","Hostes"],
+["Tren","Metro"],["Otobüs","Minibüs"],["Gemi","Yat"],
+["Kamyon","Tır"],["Köprü","Tünel"],["Hastane","Eczane"],
+["Market","Bakkal"],["Restoran","Kafe"],["Otel","Pansiyon"],
+["Müze","Galeri"],["Karpuz","Kavun"],["Şeftali","Kayısı"],
+["Üzüm","Kiraz"],["Havuç","Turp"],["Domates","Biber"],
+["Salatalık","Kabak"],["Soğan","Sarımsak"],["Pirinç","Bulgur"],
+["Makarna","Erişte"],["Çorba","Güveç"],["Bal","Reçel"],
+["Çikolata","Şekerleme"],["Kurabiye","Bisküvi"],["Panda","Koala"],
+["Penguen","Fok"]
+];
+
+let words=[];
+let player=0;
+let revealed=false;
+let previousGroup=-1;
+let round=1;
+
+const title=document.getElementById("title");
+const status=document.getElementById("status");
+const hint=document.getElementById("hint");
+const wordText=document.getElementById("wordText");
+const mainBtn=document.getElementById("mainBtn");
+const newBtn=document.getElementById("newBtn");
+const progress=document.getElementById("progress");
+
+function newRound(){
+ let index;
+ do {
+  index=Math.floor(Math.random()*groups.length);
+ } while(index===previousGroup && groups.length>1);
+
+ previousGroup=index;
+ const pair=groups[index];
+
+ // İki aynı kelime, bir farklı kelime
+ words=[pair[0],pair[0],pair[1]];
+
+ // Oyunculara rastgele dağıt
+ for(let i=words.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [words[i],words[j]]=[words[j],words[i]];
+ }
+
+ player=0;
+ revealed=false;
+ round++;
+ newBtn.classList.add("hidden");
+ mainBtn.classList.remove("hidden");
+ mainBtn.textContent="KELİMEMİ GÖSTER";
+ showPlayer();
+}
+
+function showPlayer(){
+ title.textContent="Oyuncu "+(player+1);
+ status.textContent="TUR "+round+" • GİZLİ DAĞITIM";
+ hint.textContent="SADECE SEN EKRANA BAK";
+ wordText.textContent="?";
+ wordText.style.color="#a3e635";
+
+ progress.innerHTML="";
+ for(let i=0;i<3;i++){
+  const dot=document.createElement("span");
+  dot.className="dot"+(i===player?" active":"");
+  progress.appendChild(dot);
+ }
+}
+
+function reveal(){
+ if(!revealed){
+  revealed=true;
+  wordText.textContent=words[player];
+  hint.textContent="SENİN GİZLİ KELİMEN";
+  mainBtn.textContent="KELİMEMİ GİZLE VE DEVAM ET";
+ }else{
+  revealed=false;
+  player++;
+
+  if(player>=3){
+   finishRound();
+  }else{
+   showPlayer();
+  }
+ }
+}
+
+function finishRound(){
+ title.textContent="DAĞITIM TAMAMLANDI!";
+ status.textContent="HERKES KELİMESİNİ GÖRDÜ";
+ hint.textContent="ŞİMDİ ÇİZİM ZAMANI!";
+ wordText.textContent="✏️";
+ mainBtn.classList.add("hidden");
+ newBtn.classList.remove("hidden");
+ progress.innerHTML="";
+ for(let i=0;i<3;i++){
+  const dot=document.createElement("span");
+  dot.className="dot active";
+  progress.appendChild(dot);
+ }
+}
+
+newRound();
+</script>
+</body>
+</html>
